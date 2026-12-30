@@ -1,0 +1,1408 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lumex — All-in-One Workspace</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Fonts: Plus Jakarta Sans, Inter, JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Google Identity Services (for real Google Sign-In when Client ID is added) -->
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Plus Jakarta Sans', 'Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        lblue: '#4285F4',
+                        lred: '#EA4335',
+                        lyellow: '#FBBC05',
+                        lgreen: '#34A853',
+                        surface: {
+                            950: '#0d0f12',
+                            900: '#13161b',
+                            850: '#181c23',
+                            800: '#1f242d',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Permanent 4-Color Lumex Accents */
+        .lumex-ribbon {
+            background: linear-gradient(90deg, #4285F4 0%, #EA4335 33%, #FBBC05 66%, #34A853 100%);
+        }
+        .lumex-ring-wrap {
+            position: relative;
+            border-radius: 9999px;
+            background: #181c23;
+        }
+        html:not(.dark) .lumex-ring-wrap {
+            background: #ffffff;
+        }
+        .lumex-ring-wrap::before {
+            content: '';
+            position: absolute;
+            inset: -1.5px;
+            border-radius: 9999px;
+            padding: 1.5px;
+            background: linear-gradient(90deg, #4285F4, #EA4335, #FBBC05, #34A853);
+            -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+            -webkit-mask-composite: xor;
+            mask-composite: exclude;
+            opacity: 0.6;
+            pointer-events: none;
+            transition: opacity 0.25s ease, box-shadow 0.25s ease;
+        }
+        .lumex-ring-wrap:focus-within::before {
+            opacity: 1;
+            box-shadow: 0 0 22px rgba(66, 133, 244, 0.28), 0 0 22px rgba(52, 168, 83, 0.18);
+        }
+        .bento-card {
+            transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+        .bento-card:hover {
+            border-color: rgba(148, 163, 184, 0.35);
+            box-shadow: 0 12px 30px -12px rgba(0, 0, 0, 0.45);
+        }
+        /* Scrollbars */
+        ::-webkit-scrollbar { width: 5px; height: 5px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.25); border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.5); }
+
+        .view-pane {
+            animation: paneIn 0.2s ease-out;
+        }
+        @keyframes paneIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .dot-typing span {
+            animation: bounce 1.2s infinite ease-in-out;
+        }
+        .dot-typing span:nth-child(2) { animation-delay: 0.15s; }
+        .dot-typing span:nth-child(3) { animation-delay: 0.3s; }
+        @keyframes bounce {
+            0%, 80%, 100% { transform: scale(0.7); opacity: 0.5; }
+            40% { transform: scale(1.1); opacity: 1; }
+        }
+        .analog-hand {
+            transform-origin: bottom center;
+            position: absolute;
+            bottom: 50%;
+            left: 50%;
+            border-radius: 9999px;
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-900 dark:bg-surface-950 dark:text-slate-100 font-sans antialiased h-screen overflow-hidden flex flex-col transition-colors duration-200">
+
+    <!-- Permanent 4-Color Micro Ribbon -->
+    <div class="h-[3px] w-full lumex-ribbon shrink-0"></div>
+
+    <!-- Shell -->
+    <div class="flex flex-1 overflow-hidden relative">
+
+        <!-- Desktop Collapsible Icon-First Sidebar -->
+        <aside id="sidebar" class="hidden md:flex flex-col w-[72px] bg-white/95 dark:bg-surface-900/95 border-r border-slate-200/80 dark:border-white/[0.06] transition-all duration-300 shrink-0 z-20 backdrop-blur-xl">
+            <!-- Top-Left Pure Geometric 4-Color "L" Logo (NO text next to it) -->
+            <div class="h-16 flex items-center justify-center border-b border-slate-200/80 dark:border-white/[0.06] relative">
+                <button onclick="switchApp('home')" title="Lumex" class="group w-11 h-11 rounded-2xl bg-slate-100 dark:bg-surface-850 border border-slate-200 dark:border-white/[0.1] flex items-center justify-center shadow-md hover:scale-105 transition-all focus:outline-none">
+                    <svg viewBox="0 0 48 48" class="w-8 h-8" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Lumex">
+                        <!-- Refined 4-color curved geometric ring/L mark -->
+                        <path d="M14 10C14 7.79086 15.7909 6 18 6C20.2091 6 22 7.79086 22 10V26H14V10Z" fill="#4285F4"/>
+                        <path d="M14 26H22V30C22 31.1046 22.8954 32 24 32V40C18.4772 40 14 35.5228 14 30V26Z" fill="#EA4335"/>
+                        <path d="M24 32H36C38.2091 32 40 33.7909 40 36C40 38.2091 38.2091 40 36 40H24V32Z" fill="#FBBC05"/>
+                        <path d="M26 14C26 9.58172 29.5817 6 34 6C38.4183 6 42 9.58172 42 14C42 18.4183 38.4183 22 34 22C29.5817 22 26 18.4183 26 14Z" fill="#34A853"/>
+                        <circle cx="34" cy="14" r="3" fill="white" fill-opacity="0.9"/>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Nav Items -->
+            <nav id="desktop-nav" class="flex-1 overflow-y-auto py-3 px-2.5 space-y-1.5"></nav>
+
+            <!-- Expand / Collapse Toggle -->
+            <div class="p-2.5 border-t border-slate-200/80 dark:border-white/[0.06] flex flex-col items-center gap-2">
+                <button onclick="toggleSidebar()" id="sidebar-toggle-btn" class="w-10 h-10 rounded-xl hover:bg-slate-100 dark:hover:bg-surface-800 text-slate-500 dark:text-slate-400 flex items-center justify-center transition-colors" title="Expand Sidebar">
+                    <i data-lucide="panel-left-open" class="w-4 h-4"></i>
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Column -->
+        <div class="flex-1 flex flex-col overflow-hidden relative">
+
+            <!-- Top Utility Bar -->
+            <header class="h-16 bg-white/85 dark:bg-surface-900/80 backdrop-blur-xl border-b border-slate-200/80 dark:border-white/[0.06] flex items-center justify-between px-4 md:px-6 shrink-0 z-10">
+                <div class="flex items-center gap-3">
+                    <!-- Mobile Pure Logo (NO text) -->
+                    <button onclick="switchApp('home')" title="Lumex" class="md:hidden w-9 h-9 rounded-xl bg-slate-100 dark:bg-surface-850 border border-slate-200 dark:border-white/[0.1] flex items-center justify-center shadow-sm">
+                        <svg viewBox="0 0 48 48" class="w-6 h-6" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Lumex">
+                            <path d="M14 10C14 7.79086 15.7909 6 18 6C20.2091 6 22 7.79086 22 10V26H14V10Z" fill="#4285F4"/>
+                            <path d="M14 26H22V30C22 31.1046 22.8954 32 24 32V40C18.4772 40 14 35.5228 14 30V26Z" fill="#EA4335"/>
+                            <path d="M24 32H36C38.2091 32 40 33.7909 40 36C40 38.2091 38.2091 40 36 40H24V32Z" fill="#FBBC05"/>
+                            <path d="M26 14C26 9.58172 29.5817 6 34 6C38.4183 6 42 9.58172 42 14C42 18.4183 38.4183 22 34 22C29.5817 22 26 18.4183 26 14Z" fill="#34A853"/>
+                            <circle cx="34" cy="14" r="3" fill="white" fill-opacity="0.9"/>
+                        </svg>
+                    </button>
+
+                    <div class="flex items-center gap-2.5">
+                        <span id="header-app-dot" class="w-2.5 h-2.5 rounded-full bg-[#4285F4]"></span>
+                        <h1 id="header-app-title" class="font-display font-bold text-base md:text-lg tracking-tight">Home</h1>
+                    </div>
+                </div>
+
+                <!-- Right Controls -->
+                <div class="flex items-center gap-2">
+                    <button onclick="switchApp('clock')" class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-100 dark:bg-surface-850 border border-slate-200 dark:border-white/[0.07] text-xs font-mono font-medium hover:border-[#4285F4]/50 transition-colors">
+                        <span class="w-1.5 h-1.5 rounded-full bg-[#34A853] animate-pulse"></span>
+                        <span id="top-clock">00:00</span>
+                    </button>
+
+                    <button onclick="toggleAppDrawer()" class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-surface-800 text-slate-600 dark:text-slate-300 transition-colors" title="All Apps">
+                        <i data-lucide="layout-grid" class="w-5 h-5"></i>
+                    </button>
+
+                    <button onclick="toggleTheme()" class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-surface-800 text-slate-600 dark:text-slate-300 transition-colors" title="Toggle Theme">
+                        <i data-lucide="sun" class="w-5 h-5 hidden dark:block text-[#FBBC05]"></i>
+                        <i data-lucide="moon" class="w-5 h-5 block dark:hidden text-[#4285F4]"></i>
+                    </button>
+
+                    <!-- Sign In / Account Button -->
+                    <button onclick="openAuthModal()" id="auth-header-btn" class="flex items-center gap-2 pl-1 pr-3 py-1 rounded-full bg-slate-100 dark:bg-surface-850 border border-slate-200 dark:border-white/[0.08] hover:border-[#4285F4]/50 transition-all ml-1" title="Google Account & Connected Apps">
+                        <span class="w-7 h-7 rounded-full p-[1.5px] lumex-ribbon flex items-center justify-center shrink-0">
+                            <span id="header-avatar-inner" class="w-full h-full rounded-full bg-white dark:bg-surface-900 flex items-center justify-center text-[11px] font-display font-bold text-[#4285F4]">L</span>
+                        </span>
+                        <span id="header-auth-label" class="hidden sm:inline text-xs font-semibold">Sign in</span>
+                    </button>
+                </div>
+            </header>
+
+            <!-- Scrollable Content Canvas -->
+            <main class="flex-1 overflow-y-auto pb-24 md:pb-8 p-4 md:p-6 lg:p-8">
+
+                <!-- ============ 1. HOME / BENTO DASHBOARD ============ -->
+                <section id="view-home" class="view-pane max-w-6xl mx-auto space-y-6">
+                    <!-- Top Hero Bento Row -->
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                        <!-- Central Search & Greeting Card -->
+                        <div class="lg:col-span-8 bento-card bg-white dark:bg-surface-900 border border-slate-200 dark:border-white/[0.06] rounded-3xl p-6 md:p-8 flex flex-col justify-center relative overflow-hidden">
+                            <!-- Subtle ambient glow -->
+                            <div class="absolute -top-20 -right-20 w-56 h-56 rounded-full bg-[#4285F4]/10 blur-3xl pointer-events-none"></div>
+                            <div class="absolute -bottom-20 -left-20 w-56 h-56 rounded-full bg-[#34A853]/10 blur-3xl pointer-events-none"></div>
+
+                            <div class="flex items-center gap-2 mb-2 relative">
+                                <span class="w-2 h-2 rounded-full bg-[#4285F4]"></span>
+                                <span class="w-2 h-2 rounded-full bg-[#EA4335]"></span>
+                                <span class="w-2 h-2 rounded-full bg-[#FBBC05]"></span>
+                                <span class="w-2 h-2 rounded-full bg-[#34A853]"></span>
+                                <span id="home-greeting" class="text-xs font-medium text-slate-500 dark:text-slate-400 ml-1">Good afternoon</span>
+                            </div>
+                            <h2 class="font-display text-2xl sm:text-3xl font-extrabold tracking-tight mb-5 relative">What would you like to do today?</h2>
+
+                            <form onsubmit="handleQuickSearch(event)" class="relative">
+                                <div class="lumex-ring-wrap flex items-center px-4 py-3 shadow-sm">
+                                    <i data-lucide="search" class="w-5 h-5 text-[#4285F4] mr-3 shrink-0"></i>
+                                    <input id="home-search-input" type="text" placeholder="Search web, apps, notes, or ask AI..." autocomplete="off"
+                                        class="w-full bg-transparent text-sm md:text-base focus:outline-none placeholder-slate-400">
+                                    <button type="submit" class="px-4 py-1.5 rounded-full bg-[#4285F4] hover:bg-blue-600 text-white text-xs font-semibold transition-colors shrink-0 ml-2">
+                                        Search
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+
+                        <!-- Live Clock & Status Bento Card -->
+                        <div class="lg:col-span-4 bento-card bg-white dark:bg-surface-900 border border-slate-200 dark:border-white/[0.06] rounded-3xl p-6 flex flex-col justify-between">
+                            <div class="flex items-start justify-between">
+                                <div>
+                                    <div id="home-clock" class="font-mono text-3xl sm:text-4xl font-bold tracking-tight">00:00</div>
+                                    <div id="home-date" class="text-xs text-slate-500 dark:text-slate-400 mt-1">Wednesday, Dec 30</div>
+                                </div>
+                                <div class="w-10 h-10 rounded-2xl bg-[#FBBC05]/15 text-[#FBBC05] flex items-center justify-center">
+                                    <i data-lucide="sun" class="w-5 h-5"></i>
+                                </div>
+                            </div>
+                            <div class="mt-5 pt-4 border-t border-slate-100 dark:border-white/[0.06] flex items-center justify-between text-xs">
+                                <div class="flex items-center gap-2">
+                                    <span class="font-semibold text-sm">24°C</span>
+                                    <span class="text-slate-500 dark:text-slate-400">Clear • Local</span>
+                                </div>
+                                <span class="px-2.5 py-1 rounded-full bg-[#34A853]/15 text-[#34A853] font-medium">All Systems Live</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Quick Launch App Grid -->
+                    <div>
+                        <div class="flex items-center justify-between mb-3">
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Workspace Apps</h3>
+                        <button onclick="openAuthModal('apps')" class="text-xs font-semibold text-[#4285F4] hover:underline flex items-center gap-1">
+                            <i data-lucide="link-2" class="w-3.5 h-3.5"></i> Connect Google Apps
+                        </button>
+                    </div>
+                    <div id="home-apps-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3"></div>
+                    </div>
+
+                    <!-- Bottom Bento Row: Recent Notes & Pending Tasks -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="bento-card bg-white dark:bg-surface-900 border border-slate-200 dark:border-white/[0.06] rounded-3xl p-5">
+                            <div class="flex items-center justify-between mb-4">
+                                <h3 class="font-display font-bold text-sm flex items-center gap-2">
+                                    <span class="w-2 h-2 rounded-full bg-[#FBBC05]"></span> Recent Notes
+                                </h3>
+                                <button onclick="switchApp('notes')" class="text-xs text-[#4285F4] hover:underline font-medium">View all</button>
+                            </div>
+                            <div id="home-notes-preview" class="space-y-2.5"></div>
+                        </div>
+
+                        <div class="bento-card bg-white dark:bg-surface-900 border border-slate-200 dark:border-white/[0.06] rounded-3xl p-5">
+                            <div class="flex items-center justify-between mb-4">
+                                <h3 class="font-display font-bold text-sm flex items-center gap-2">
+                                    <span class="w-2 h-2 rounded-full bg-[#34A853]"></span> Pending Tasks
+                                </h3>
+                                <button onclick="switchApp('tasks')" class="text-xs text-[#4285F4] hover:underline font-medium">View all</button>
+                            </div>
+                            <div id="home-tasks-preview" class="space-y-2.5"></div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ============ 2. SEARCH ============ -->
+                <section id="view-search" class="view-pane hidden max-w-4xl mx-auto space-y-5">
+                    <form onsubmit="runWebSearch(event)">
+                        <div class="lumex-ring-wrap flex items-center px-4 py-3">
+                            <i data-lucide="search" class="w-5 h-5 text-[#4285F4] mr-3 shrink-0"></i>
+                            <input id="web-search-input" type="text" placeholder="Search anything across Lumex & the web..." class="w-full bg-transparent text-sm md:text-base focus:outline-none">
+                            <button type="submit" class="px-4 py-1.5 rounded-full bg-[#4285F4] text-white text-xs font-semibold ml-2">Search</button>
+                        </div>
+                    </form>
+
+                    <div class="flex items-center justify-between flex-wrap gap-3 border-b border-slate-200 dark:border-white/[0.06] pb-3">
+                        <div class="flex items-center gap-2 overflow-x-auto">
+                            <button onclick="setSearchTab('all')" data-tab="all" class="search-tab-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-[#4285F4] text-white">All</button>
+                            <button onclick="setSearchTab('images')" data-tab="images" class="search-tab-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white dark:bg-surface-900 border border-slate-200 dark:border-white/[0.08]">Images</button>
+                            <button onclick="setSearchTab('videos')" data-tab="videos" class="search-tab-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white dark:bg-surface-900 border border-slate-200 dark:border-white/[0.08]">Videos</button>
+                            <button onclick="setSearchTab('news')" data-tab="news" class="search-tab-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white dark:bg-surface-900 border border-slate-200 dark:border-white/[0.08]">News</button>
+                        </div>
+                        <a id="external-google-link" href="https://www.google.com" target="_blank" rel="noopener" class="text-xs font-semibold text-[#34A853] hover:underline flex items-center gap-1">
+                            Search on Google <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                        </a>
+                    </div>
+
+                    <div id="search-results-container" class="space-y-4"></div>
+                </section>
+
+                <!-- ============ 3. AI CHAT ============ -->
+                <section id="view-ai" class="view-pane hidden max-w-4xl mx-auto h-full flex flex-col">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-2xl p-[1.5px] lumex-ribbon">
+                                <div class="w-full h-full rounded-[14px] bg-white dark:bg-surface-900 flex items-center justify-center">
+                                    <i data-lucide="sparkles" class="w-5 h-5 text-[#4285F4]"></i>
+                                </div>
+                            </div>
+                            <div>
+                                <h2 class="font-display font-bold text-base">Lumex AI</h2>
+                                <p class="text-xs text-slate-500 dark:text-slate-400">Instant contextual assistant • Saved locally</p>
+                            </div>
+                        </div>
+                        <button onclick="clearAiChat()" class="px-3 py-1.5 rounded-xl bg-white dark:bg-surface-900 border border-slate-200 dark:border-white/[0.08] text-xs font-medium hover:text-[#EA4335] flex items-center gap-1.5">
+                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Clear
+                        </button>
+                    </div>
+
+                    <div id="ai-chat-list" class="flex-1 overflow-y-auto space-y-4 pr-1 mb-4 min-h-[320px] max-h-[calc(100vh-300px)]"></div>
+
+                    <div class="flex gap-2 overflow-x-auto pb-2 mb-2">
+                        <button onclick="quickAi('Give me 5 focus tips for deep work')" class="px-3 py-1.5 rounded-full text-xs bg-white dark:bg-surface-900 border border-slate-200 dark:border-white/[0.08] hover:border-[#4285F4] whitespace-nowrap">Focus tips</button>
+                        <button onclick="quickAi('Write a clean JavaScript debounce function')" class="px-3 py-1.5 rounded-full text-xs bg-white dark:bg-surface-900 border border-slate-200 dark:border-white/[0.08] hover:border-[#EA4335] whitespace-nowrap">JS code snippet</button>
+                        <button onclick="quickAi('Give me a daily motivational quote')" class="px-3 py-1.5 rounded-full text-xs bg-white dark:bg-surface-900 border border-slate-200 dark:border-white/[0.08] hover:border-[#FBBC05] whitespace-nowrap">Daily quote</button>
+                        <button onclick="quickAi('Help me plan my day')" class="px-3 py-1.5 rounded-full text-xs bg-white dark:bg-surface-900 border border-slate-200 dark:border-white/[0.08] hover:border-[#34A853] whitespace-nowrap">Plan my day</button>
+                    </div>
+
+                    <form onsubmit="submitAiMessage(event)" class="lumex-ring-wrap flex items-center px-3 py-2">
+                        <input id="ai-prompt-input" type="text" placeholder="Ask Lumex AI anything..." autocomplete="off" class="flex-1 bg-transparent px-2 py-1.5 text-sm focus:outline-none">
+                        <button type="submit" class="p-2.5 rounded-full bg-[#4285F4] hover:bg-blue-600 text-white transition-colors">
+                            <i data-lucide="arrow-up" class="w-4 h-4"></i>
+                        </button>
+                    </form>
+                </section>
+
+                <!-- ============ 4. MAIL ============ -->
+                <section id="view-mail" class="view-pane hidden max-w-6xl mx-auto">
+                    <div class="flex flex-col md:flex-row gap-4">
+                        <div class="w-full md:w-56 shrink-0 space-y-3">
+                            <button onclick="openCompose()" class="w-full py-3 rounded-2xl bg-[#EA4335] hover:bg-red-600 text-white text-sm font-semibold shadow-sm flex items-center justify-center gap-2 transition-colors">
+                                <i data-lucide="pencil" class="w-4 h-4"></i> Compose
+                            </button>
+                            <div class="bg-white dark:bg-surface-900 border border-slate-200 dark:border-white/[0.06] rounded-2xl p-2 space-y-1">
+                                <button onclick="setMailFolder('inbox')" data-folder="inbox" class="mail-folder-btn w-full flex items-center justify-between px-3 py-2 rounded-xl text-sm font-medium bg-[#4285F4]/15 text-[#4285F4]">
+                                    <span class="flex items-center gap-2"><i data-lucide="inbox" class="w-4 h-4"></i> Inbox</span>
+                                    <span id="mc-inbox" class="text-xs font-bold">0</span>
+                                </button>
+                                <button onclick="setMailFolder('starred')" data-folder="starred" class="mail-folder-btn w-full flex items-center justify-between px-3 py-2 rounded-xl text-sm font-medium text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-surface-800">
+                                    <span class="flex items-center gap-2"><i data-lucide="star" class="w-4 h-4 text-[#FBBC05]"></i> Starred</span>
+                                    <span id="mc-starred" class="text-xs">0</span>
+                                </button>
+                                <button onclick="setMailFolder('sent')" data-folder="sent" class="mail-folder-btn w-full flex items-center justify-between px-3 py-2 rounded-xl text-sm font-medium text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-surface-800">
+                                    <span class="flex items-center gap-2"><i data-lucide="send" class="w-4 h-4 text-[#34A853]"></i> Sent</span>
+                                    <span id="mc-sent" class="text-xs">0</span>
+                                </button>
+                                <button onclick="setMailFolder('drafts')" data-folder="drafts" class="mail-folder-btn w-full flex items-center justify-between px-3 py-2 rounded-xl text-sm font-medium text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-surface-800">
+                                    <span class="flex items-center gap-2"><i data-lucide="file-edit" class="w-4 h-4 text-[#4285F4]"></i> Drafts</span>
+                                    <span id="mc-drafts" class="text-xs">0</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="flex-1 bg-white dark:bg-surface-900 border border-slate-200 dark:border-white/[0.06] rounded-3xl overflow-hidden flex flex-col min-h-[480px]">
+                            <div class="p-3.5 border-b border-slate-200 dark:border-white/[0.06] flex items-center gap-2.5">
+                                <i data-lucide="search" class="w-4 h-4 text-slate-400"></i>
+                                <input id="mail-search" oninput="renderMail()" type="text" placeholder="Search mail..." class="w-full bg-transparent text-sm focus:outline-none">
+                            </div>
+                            <div id="mail-list" class="divide-y divide-slate-100 dark:divide-white/[0.05] overflow-y-auto flex-1"></div>
+                            <div id="mail-reader" class="hidden p-6 flex-1 overflow-y-auto"></div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ============ 5. NOTES ============ -->
+                <section id="view-notes" class="view-pane hidden max-w-5xl mx-auto space-y-5">
+                    <div class="bg-white dark:bg-surface-900 border border-slate-200 dark:border-white/[0.06] rounded-3xl p-5">
+                        <input id="note-title" type="text" placeholder="Title" class="w-full bg-transparent font-display font-bold text-base mb-2 focus:outline-none">
+                        <textarea id="note-body" rows="2" placeholder="Take a note..." class="w-full bg-transparent text-sm text-slate-600 dark:text-slate-300 resize-none focus:outline-none mb-3"></textarea>
+                        <div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-100 dark:border-white/[0.06]">
+                            <div class="flex items-center gap-2">
+                                <button onclick="pickNoteColor('neutral')" data-c="neutral" class="nc-dot w-5 h-5 rounded-full bg-slate-400 ring-2 ring-offset-2 ring-[#4285F4] dark:ring-offset-surface-900"></button>
+                                <button onclick="pickNoteColor('blue')" data-c="blue" class="nc-dot w-5 h-5 rounded-full bg-[#4285F4]"></button>
+                                <button onclick="pickNoteColor('red')" data-c="red" class="nc-dot w-5 h-5 rounded-full bg-[#EA4335]"></button>
+                                <button onclick="pickNoteColor('yellow')" data-c="yellow" class="nc-dot w-5 h-5 rounded-full bg-[#FBBC05]"></button>
+                                <button onclick="pickNoteColor('green')" data-c="green" class="nc-dot w-5 h-5 rounded-full bg-[#34A853]"></button>
+                            </div>
+                            <button onclick="saveNewNote()" class="px-4 py-1.5 rounded-xl bg-[#FBBC05] hover:bg-amber-500 text-slate-950 text-xs font-bold">Add Note</button>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-2 bg-white dark:bg-surface-900 border border-slate-200 dark:border-white/[0.06] rounded-2xl px-3.5 py-2 max-w-xs">
+                        <i data-lucide="search" class="w-4 h-4 text-slate-400"></i>
+                        <input id="notes-search" oninput="renderNotes()" type="text" placeholder="Search notes..." class="w-full bg-transparent text-sm focus:outline-none">
+                    </div>
+
+                    <div id="notes-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+                </section>
+
+                <!-- ============ 6. CALENDAR ============ -->
+                <section id="view-calendar" class="view-pane hidden max-w-5xl mx-auto space-y-4">
+                    <div class="bg-white dark:bg-surface-900 border border-slate-200 dark:border-white/[0.06] rounded-3xl p-5 md:p-6">
+                        <div class="flex items-center justify-between mb-6">
+                            <div>
+                                <h2 id="cal-month-title" class="font-display font-bold text-xl">Month</h2>
+                                <p class="text-xs text-slate-500 dark:text-slate-400">Click any date to manage events</p>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <button onclick="shiftMonth(-1)" class="p-2 rounded-xl bg-slate-100 dark:bg-surface-850 hover:bg-slate-200 dark:hover:bg-surface-800"><i data-lucide="chevron-left" class="w-4 h-4"></i></button>
+                                <button onclick="jumpToday()" class="px-3 py-1.5 rounded-xl bg-[#4285F4] text-white text-xs font-semibold">Today</button>
+                                <button onclick="shiftMonth(1)" class="p-2 rounded-xl bg-slate-100 dark:bg-surface-850 hover:bg-slate-200 dark:hover:bg-surface-800"><i data-lucide="chevron-right" class="w-4 h-4"></i></button>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-7 gap-1 text-center text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">
+                            <div class="text-[#EA4335]">Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div class="text-[#34A853]">Sat</div>
+                        </div>
+                        <div id="cal-grid" class="grid grid-cols-7 gap-1.5 md:gap-2"></div>
+                    </div>
+
+                    <div class="bg-white dark:bg-surface-900 border border-slate-200 dark:border-white/[0.06] rounded-3xl p-5">
+                        <h3 id="cal-selected-label" class="font-display font-bold text-sm text-[#4285F4] mb-3">Events</h3>
+                        <form onsubmit="addCalEvent(event)" class="flex flex-col sm:flex-row gap-2 mb-4">
+                            <input id="ev-title" type="text" placeholder="Add event title..." required class="flex-1 bg-slate-100 dark:bg-surface-850 rounded-xl px-3.5 py-2 text-sm focus:outline-none">
+                            <input id="ev-time" type="time" class="bg-slate-100 dark:bg-surface-850 rounded-xl px-3 py-2 text-sm focus:outline-none">
+                            <select id="ev-color" class="bg-slate-100 dark:bg-surface-850 rounded-xl px-3 py-2 text-sm focus:outline-none">
+                                <option value="#4285F4">Blue</option>
+                                <option value="#EA4335">Red</option>
+                                <option value="#FBBC05">Yellow</option>
+                                <option value="#34A853">Green</option>
+                            </select>
+                            <button type="submit" class="px-4 py-2 rounded-xl bg-[#34A853] text-white text-sm font-semibold">Add</button>
+                        </form>
+                        <div id="cal-events-list" class="space-y-2"></div>
+                    </div>
+                </section>
+
+                <!-- ============ 7. TASKS ============ -->
+                <section id="view-tasks" class="view-pane hidden max-w-3xl mx-auto space-y-5">
+                    <form onsubmit="addTask(event)" class="bg-white dark:bg-surface-900 border border-slate-200 dark:border-white/[0.06] rounded-3xl p-4 flex flex-col sm:flex-row gap-2.5">
+                        <input id="task-text" type="text" placeholder="Add a new task..." required class="flex-1 bg-slate-100 dark:bg-surface-850 rounded-xl px-4 py-2.5 text-sm focus:outline-none">
+                        <select id="task-prio" class="bg-slate-100 dark:bg-surface-850 rounded-xl px-3 py-2.5 text-sm focus:outline-none">
+                            <option value="high">High (Red)</option>
+                            <option value="medium">Medium (Yellow)</option>
+                            <option value="normal" selected>Normal (Blue)</option>
+                            <option value="low">Low (Green)</option>
+                        </select>
+                        <button type="submit" class="px-5 py-2.5 rounded-xl bg-[#34A853] hover:bg-green-600 text-white text-sm font-semibold">Add</button>
+                    </form>
+
+                    <div class="flex items-center gap-2">
+                        <button onclick="setTaskFilter('all')" data-f="all" class="tf-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-[#4285F4] text-white">All</button>
+                        <button onclick="setTaskFilter('active')" data-f="active" class="tf-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white dark:bg-surface-900 border border-slate-200 dark:border-white/[0.08]">Active</button>
+                        <button onclick="setTaskFilter('completed')" data-f="completed" class="tf-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white dark:bg-surface-900 border border-slate-200 dark:border-white/[0.08]">Completed</button>
+                    </div>
+
+                    <div id="tasks-list" class="space-y-2.5"></div>
+                </section>
+
+                <!-- ============ 8. TRANSLATE ============ -->
+                <section id="view-translate" class="view-pane hidden max-w-4xl mx-auto">
+                    <div class="bg-white dark:bg-surface-900 border border-slate-200 dark:border-white/[0.06] rounded-3xl p-5 md:p-6 space-y-4">
+                        <div class="flex flex-wrap items-center justify-between gap-3">
+                            <select id="tr-from" class="flex-1 min-w-[130px] bg-slate-100 dark:bg-surface-850 rounded-xl px-3.5 py-2.5 text-sm font-medium focus:outline-none">
+                                <option value="en" selected>English</option>
+                                <option value="hi">Hindi (हिन्दी)</option>
+                                <option value="es">Spanish</option>
+                                <option value="fr">French</option>
+                                <option value="ja">Japanese</option>
+                            </select>
+                            <button onclick="swapLangs()" class="p-2.5 rounded-full bg-[#FBBC05]/15 text-[#FBBC05] hover:bg-[#FBBC05]/25" title="Swap"><i data-lucide="arrow-left-right" class="w-4 h-4"></i></button>
+                            <select id="tr-to" class="flex-1 min-w-[130px] bg-slate-100 dark:bg-surface-850 rounded-xl px-3.5 py-2.5 text-sm font-medium focus:outline-none">
+                                <option value="hi" selected>Hindi (हिन्दी)</option>
+                                <option value="en">English</option>
+                                <option value="es">Spanish</option>
+                                <option value="fr">French</option>
+                                <option value="ja">Japanese</option>
+                            </select>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div class="bg-slate-50 dark:bg-surface-950 border border-slate-200 dark:border-white/[0.06] rounded-2xl p-4 flex flex-col">
+                                <textarea id="tr-input" oninput="updateCharCount(); doTranslate();" rows="5" placeholder="Type text (e.g. hello, good morning, thank you, how are you)..." class="w-full bg-transparent text-base resize-none focus:outline-none flex-1"></textarea>
+                                <div class="flex items-center justify-between pt-2 text-xs text-slate-400">
+                                    <span id="tr-count">0 chars</span>
+                                    <button onclick="doTranslate()" class="px-4 py-1.5 rounded-xl bg-[#4285F4] text-white font-semibold">Translate</button>
+                                </div>
+                            </div>
+                            <div class="bg-slate-50 dark:bg-surface-950 border border-slate-200 dark:border-white/[0.06] rounded-2xl p-4 flex flex-col">
+                                <div id="tr-output" class="text-base text-slate-700 dark:text-slate-200 flex-1 min-h-[120px]">Translation appears here...</div>
+                                <div class="flex justify-end pt-2">
+                                    <button onclick="copyElText('tr-output')" class="px-3 py-1.5 rounded-xl bg-slate-200 dark:bg-surface-800 text-xs font-semibold flex items-center gap-1.5"><i data-lucide="copy" class="w-3.5 h-3.5"></i> Copy</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ============ 9. CALCULATOR ============ -->
+                <section id="view-calculator" class="view-pane hidden max-w-md mx-auto">
+                    <div class="bg-white dark:bg-surface-900 border border-slate-200 dark:border-white/[0.06] rounded-3xl p-5 shadow-lg">
+                        <div class="bg-slate-100 dark:bg-surface-950 rounded-2xl p-4 mb-4 text-right border border-slate-200/60 dark:border-white/[0.04]">
+                            <div id="calc-expr" class="text-xs font-mono text-slate-400 h-5"></div>
+                            <div id="calc-disp" class="text-4xl font-mono font-bold truncate">0</div>
+                        </div>
+                        <div class="grid grid-cols-4 gap-2">
+                            <button onclick="calcKey('C')" class="p-3.5 rounded-2xl bg-[#EA4335]/15 text-[#EA4335] font-bold">C</button>
+                            <button onclick="calcKey('(')" class="p-3.5 rounded-2xl bg-slate-100 dark:bg-surface-850 font-semibold">(</button>
+                            <button onclick="calcKey(')')" class="p-3.5 rounded-2xl bg-slate-100 dark:bg-surface-850 font-semibold">)</button>
+                            <button onclick="calcKey('/')" class="p-3.5 rounded-2xl bg-[#4285F4]/20 text-[#4285F4] font-bold text-lg">÷</button>
+
+                            <button onclick="calcKey('7')" class="p-3.5 rounded-2xl bg-slate-50 dark:bg-surface-800/70 font-semibold">7</button>
+                            <button onclick="calcKey('8')" class="p-3.5 rounded-2xl bg-slate-50 dark:bg-surface-800/70 font-semibold">8</button>
+                            <button onclick="calcKey('9')" class="p-3.5 rounded-2xl bg-slate-50 dark:bg-surface-800/70 font-semibold">9</button>
+                            <button onclick="calcKey('*')" class="p-3.5 rounded-2xl bg-[#FBBC05]/20 text-[#FBBC05] font-bold text-lg">×</button>
+
+                            <button onclick="calcKey('4')" class="p-3.5 rounded-2xl bg-slate-50 dark:bg-surface-800/70 font-semibold">4</button>
+                            <button onclick="calcKey('5')" class="p-3.5 rounded-2xl bg-slate-50 dark:bg-surface-800/70 font-semibold">5</button>
+                            <button onclick="calcKey('6')" class="p-3.5 rounded-2xl bg-slate-50 dark:bg-surface-800/70 font-semibold">6</button>
+                            <button onclick="calcKey('-')" class="p-3.5 rounded-2xl bg-[#EA4335]/20 text-[#EA4335] font-bold text-lg">−</button>
+
+                            <button onclick="calcKey('1')" class="p-3.5 rounded-2xl bg-slate-50 dark:bg-surface-800/70 font-semibold">1</button>
+                            <button onclick="calcKey('2')" class="p-3.5 rounded-2xl bg-slate-50 dark:bg-surface-800/70 font-semibold">2</button>
+                            <button onclick="calcKey('3')" class="p-3.5 rounded-2xl bg-slate-50 dark:bg-surface-800/70 font-semibold">3</button>
+                            <button onclick="calcKey('+')" class="p-3.5 rounded-2xl bg-[#34A853]/20 text-[#34A853] font-bold text-lg">+</button>
+
+                            <button onclick="calcKey('0')" class="p-3.5 rounded-2xl bg-slate-50 dark:bg-surface-800/70 font-semibold">0</button>
+                            <button onclick="calcKey('.')" class="p-3.5 rounded-2xl bg-slate-50 dark:bg-surface-800/70 font-bold">.</button>
+                            <button onclick="calcKey('DEL')" class="p-3.5 rounded-2xl bg-slate-100 dark:bg-surface-850 font-semibold">⌫</button>
+                            <button onclick="calcKey('=')" class="p-3.5 rounded-2xl bg-[#34A853] text-white font-bold text-lg">=</button>
+                        </div>
+                        <div class="mt-4 pt-3 border-t border-slate-100 dark:border-white/[0.06]">
+                            <div class="flex justify-between text-xs text-slate-400 mb-1.5"><span>History</span><button onclick="clearCalcHist()" class="hover:text-[#EA4335]">Clear</button></div>
+                            <div id="calc-hist" class="text-xs font-mono text-right text-slate-500 max-h-20 overflow-y-auto space-y-1"></div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ============ 10. DRIVE ============ -->
+                <section id="view-drive" class="view-pane hidden max-w-5xl mx-auto space-y-5">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <div class="flex items-center gap-2">
+                            <button onclick="addDriveFolder()" class="px-4 py-2 rounded-xl bg-[#4285F4] text-white text-xs font-semibold flex items-center gap-1.5"><i data-lucide="folder-plus" class="w-4 h-4"></i> Folder</button>
+                            <button onclick="addDriveDoc()" class="px-4 py-2 rounded-xl bg-[#FBBC05] text-slate-950 text-xs font-semibold flex items-center gap-1.5"><i data-lucide="file-plus" class="w-4 h-4"></i> New Doc</button>
+                            <label class="px-4 py-2 rounded-xl bg-[#34A853] text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer"><i data-lucide="upload" class="w-4 h-4"></i> Upload <input type="file" class="hidden" onchange="uploadDriveFile(event)"></label>
+                        </div>
+                        <div class="flex items-center gap-1 bg-white dark:bg-surface-900 border border-slate-200 dark:border-white/[0.06] rounded-xl p-1">
+                            <button onclick="setDriveView('grid')" id="dv-grid-btn" class="p-1.5 rounded-lg bg-[#4285F4]/15 text-[#4285F4]"><i data-lucide="layout-grid" class="w-4 h-4"></i></button>
+                            <button onclick="setDriveView('list')" id="dv-list-btn" class="p-1.5 rounded-lg text-slate-400"><i data-lucide="list" class="w-4 h-4"></i></button>
+                        </div>
+                    </div>
+
+                    <!-- 4-Color Storage Bar -->
+                    <div class="bg-white dark:bg-surface-900 border border-slate-200 dark:border-white/[0.06] rounded-2xl p-4">
+                        <div class="flex justify-between text-xs mb-2"><span class="font-semibold">Storage Used</span><span class="text-slate-400 font-mono">4.2 GB / 15 GB</span></div>
+                        <div class="h-2 w-full rounded-full bg-slate-100 dark:bg-surface-800 overflow-hidden flex">
+                            <div class="h-full bg-[#4285F4]" style="width:14%"></div>
+                            <div class="h-full bg-[#EA4335]" style="width:8%"></div>
+                            <div class="h-full bg-[#FBBC05]" style="width:5%"></div>
+                            <div class="h-full bg-[#34A853]" style="width:6%"></div>
+                        </div>
+                    </div>
+
+                    <div id="drive-container" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
+                </section>
+
+                <!-- ============ 11. CLOCK ============ -->
+                <section id="view-clock" class="view-pane hidden max-w-4xl mx-auto space-y-5">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <!-- Digital + Analog Clock -->
+                        <div class="bg-white dark:bg-surface-900 border border-slate-200 dark:border-white/[0.06] rounded-3xl p-6 flex flex-col items-center justify-center">
+                            <div class="relative w-36 h-36 rounded-full border-4 border-slate-200 dark:border-surface-800 mb-4 shadow-inner flex items-center justify-center">
+                                <div id="hand-hr" class="analog-hand w-1.5 h-9 bg-[#4285F4]"></div>
+                                <div id="hand-min" class="analog-hand w-1 h-12 bg-[#34A853]"></div>
+                                <div id="hand-sec" class="analog-hand w-0.5 h-14 bg-[#EA4335]"></div>
+                                <div class="w-3 h-3 rounded-full bg-[#FBBC05] z-10"></div>
+                            </div>
+                            <div id="clock-big" class="font-mono text-4xl font-bold tracking-tight">00:00:00</div>
+                            <div id="clock-date" class="text-xs text-slate-500 dark:text-slate-400 mt-1">Loading...</div>
+                        </div>
+
+                        <!-- World Clock -->
+                        <div class="bg-white dark:bg-surface-900 border border-slate-200 dark:border-white/[0.06] rounded-3xl p-6 flex flex-col justify-center space-y-3">
+                            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">World Clock</h3>
+                            <div id="world-clock-list" class="space-y-2.5 text-sm"></div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <!-- Stopwatch -->
+                        <div class="bg-white dark:bg-surface-900 border border-slate-200 dark:border-white/[0.06] rounded-3xl p-5">
+                            <h3 class="text-xs font-bold uppercase tracking-wider text-[#4285F4] mb-2">Stopwatch</h3>
+                            <div id="sw-disp" class="font-mono text-4xl font-bold text-center my-4">00:00.0</div>
+                            <div class="flex justify-center gap-2 mb-3">
+                                <button onclick="swToggle()" id="sw-btn" class="px-4 py-2 rounded-xl bg-[#34A853] text-white text-xs font-bold">Start</button>
+                                <button onclick="swLap()" class="px-4 py-2 rounded-xl bg-[#FBBC05] text-slate-950 text-xs font-bold">Lap</button>
+                                <button onclick="swReset()" class="px-4 py-2 rounded-xl bg-[#EA4335]/15 text-[#EA4335] text-xs font-bold">Reset</button>
+                            </div>
+                            <div id="sw-laps" class="text-xs font-mono text-slate-500 max-h-24 overflow-y-auto space-y-1"></div>
+                        </div>
+
+                        <!-- Timer -->
+                        <div class="bg-white dark:bg-surface-900 border border-slate-200 dark:border-white/[0.06] rounded-3xl p-5">
+                            <h3 class="text-xs font-bold uppercase tracking-wider text-[#EA4335] mb-2">Timer</h3>
+                            <div id="tm-disp" class="font-mono text-4xl font-bold text-center my-4">00:00</div>
+                            <div class="flex justify-center gap-2 mb-3">
+                                <button onclick="startPresetTimer(1)" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-surface-850 text-xs font-mono">1m</button>
+                                <button onclick="startPresetTimer(5)" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-surface-850 text-xs font-mono">5m</button>
+                                <button onclick="startPresetTimer(15)" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-surface-850 text-xs font-mono">15m</button>
+                                <button onclick="stopTimer()" class="px-3 py-1 rounded-lg bg-[#EA4335]/15 text-[#EA4335] text-xs font-bold">Stop</button>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+            </main>
+        </div>
+    </div>
+
+    <!-- Mobile Bottom Nav -->
+    <nav class="md:hidden fixed bottom-0 left-0 right-0 h-16 bg-white/95 dark:bg-surface-900/95 backdrop-blur-xl border-t border-slate-200 dark:border-white/[0.06] flex items-center justify-around px-2 z-30">
+        <button onclick="switchApp('home')" data-m="home" class="mob-btn flex flex-col items-center gap-0.5 text-[#4285F4]"><i data-lucide="home" class="w-5 h-5"></i><span class="text-[10px]">Home</span></button>
+        <button onclick="switchApp('search')" data-m="search" class="mob-btn flex flex-col items-center gap-0.5 text-slate-400"><i data-lucide="search" class="w-5 h-5"></i><span class="text-[10px]">Search</span></button>
+        <button onclick="switchApp('ai')" data-m="ai" class="mob-btn flex flex-col items-center gap-0.5 text-slate-400"><i data-lucide="sparkles" class="w-5 h-5"></i><span class="text-[10px]">AI</span></button>
+        <button onclick="switchApp('notes')" data-m="notes" class="mob-btn flex flex-col items-center gap-0.5 text-slate-400"><i data-lucide="sticky-note" class="w-5 h-5"></i><span class="text-[10px]">Notes</span></button>
+        <button onclick="toggleAppDrawer()" class="mob-btn flex flex-col items-center gap-0.5 text-slate-400"><i data-lucide="layout-grid" class="w-5 h-5"></i><span class="text-[10px]">Apps</span></button>
+    </nav>
+
+    <!-- App Drawer Modal -->
+    <div id="app-drawer" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4" onclick="toggleAppDrawer()">
+        <div class="bg-white dark:bg-surface-900 border border-slate-200 dark:border-white/[0.08] rounded-3xl p-6 max-w-md w-full shadow-2xl" onclick="event.stopPropagation()">
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-[#4285F4]"></span>
+                    <span class="w-2.5 h-2.5 rounded-full bg-[#EA4335]"></span>
+                    <span class="w-2.5 h-2.5 rounded-full bg-[#FBBC05]"></span>
+                    <span class="w-2.5 h-2.5 rounded-full bg-[#34A853]"></span>
+                    <span class="font-display font-bold text-sm ml-1">All Lumex Apps</span>
+                </div>
+                <button onclick="toggleAppDrawer()" class="p-1 rounded-full hover:bg-slate-100 dark:hover:bg-surface-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <div id="drawer-grid" class="grid grid-cols-3 gap-3"></div>
+        </div>
+    </div>
+
+    <!-- Mail Compose Modal -->
+    <div id="compose-modal" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4" onclick="closeCompose()">
+        <div class="bg-white dark:bg-surface-900 border border-slate-200 dark:border-white/[0.08] rounded-3xl p-5 max-w-lg w-full shadow-2xl" onclick="event.stopPropagation()">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="font-display font-bold text-base text-[#EA4335]">New Message</h3>
+                <button onclick="closeCompose()" class="p-1 rounded-full hover:bg-slate-100 dark:hover:bg-surface-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <form onsubmit="sendMail(event)" class="space-y-3">
+                <input id="cmp-to" type="email" placeholder="To (e.g. team@lumex.app)" required class="w-full bg-slate-100 dark:bg-surface-850 rounded-xl px-3.5 py-2 text-sm focus:outline-none">
+                <input id="cmp-sub" type="text" placeholder="Subject" required class="w-full bg-slate-100 dark:bg-surface-850 rounded-xl px-3.5 py-2 text-sm focus:outline-none">
+                <textarea id="cmp-body" rows="5" placeholder="Write your message..." required class="w-full bg-slate-100 dark:bg-surface-850 rounded-xl px-3.5 py-2 text-sm focus:outline-none resize-none"></textarea>
+                <div class="flex justify-end gap-2">
+                    <button type="button" onclick="saveDraft()" class="px-4 py-2 rounded-xl bg-slate-200 dark:bg-surface-800 text-xs font-semibold">Save Draft</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-[#4285F4] text-white text-xs font-semibold">Send</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Toasts -->
+    <div id="toast-box" class="fixed top-4 right-4 z-[60] space-y-2 pointer-events-none"></div>
+
+    <!-- Google Sign-In & Connected Apps Modal -->
+    <div id="auth-modal" class="hidden fixed inset-0 bg-black/65 backdrop-blur-sm z-50 flex items-center justify-center p-4" onclick="closeAuthModal()">
+        <div class="bg-white dark:bg-surface-900 border border-slate-200 dark:border-white/[0.08] rounded-3xl p-6 max-w-lg w-full shadow-2xl max-h-[90vh] overflow-y-auto" onclick="event.stopPropagation()">
+            <div class="flex items-center justify-between mb-5">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-xl bg-slate-100 dark:bg-surface-850 flex items-center justify-center">
+                        <svg viewBox="0 0 24 24" class="w-5 h-5" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
+                            <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
+                            <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/>
+                            <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <h3 class="font-display font-bold text-base">Google Account & Sync</h3>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400">Sign in & connect Google services</p>
+                    </div>
+                </div>
+                <button onclick="closeAuthModal()" class="p-1.5 rounded-full hover:bg-slate-100 dark:hover:bg-surface-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+
+            <!-- Tabs -->
+            <div class="flex gap-2 mb-5 bg-slate-100 dark:bg-surface-850 p-1 rounded-2xl">
+                <button onclick="switchAuthTab('account')" id="tab-auth-account" class="flex-1 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-surface-900 shadow-sm">Sign In</button>
+                <button onclick="switchAuthTab('apps')" id="tab-auth-apps" class="flex-1 py-2 rounded-xl text-xs font-semibold text-slate-500">Connected Apps</button>
+            </div>
+
+            <!-- Account Pane -->
+            <div id="pane-auth-account" class="space-y-4">
+                <div id="signed-out-view" class="space-y-4">
+                    <div class="p-4 rounded-2xl bg-slate-50 dark:bg-surface-850 border border-slate-200 dark:border-white/[0.06] space-y-3">
+                        <label class="block text-xs font-semibold">Email or Name</label>
+                        <input id="signin-email" type="email" placeholder="you@gmail.com" class="w-full bg-white dark:bg-surface-900 border border-slate-200 dark:border-white/[0.08] rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#4285F4]">
+                        <button onclick="quickSignIn()" class="w-full py-2.5 rounded-xl bg-[#4285F4] hover:bg-blue-600 text-white text-sm font-semibold flex items-center justify-center gap-2 transition-colors">
+                            <i data-lucide="log-in" class="w-4 h-4"></i> Continue with Google Account
+                        </button>
+                    </div>
+                    <div class="p-3.5 rounded-2xl bg-[#FBBC05]/10 border border-[#FBBC05]/30 text-[11px] text-slate-700 dark:text-slate-300 leading-relaxed">
+                        <strong>Real OAuth Setup:</strong> For live Google OAuth inside your own domain, add your Google Cloud OAuth Client ID below and click Save.
+                        <div class="flex gap-2 mt-2">
+                            <input id="oauth-client-id" type="text" placeholder="xxxxx.apps.googleusercontent.com" class="flex-1 bg-white dark:bg-surface-900 border border-slate-200 dark:border-white/[0.08] rounded-lg px-2.5 py-1.5 text-[11px] focus:outline-none">
+                            <button onclick="saveOAuthClientId()" class="px-3 py-1.5 rounded-lg bg-[#34A853] text-white font-semibold">Save</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="signed-in-view" class="hidden space-y-4">
+                    <div class="p-4 rounded-2xl bg-slate-50 dark:bg-surface-850 border border-slate-200 dark:border-white/[0.06] flex items-center gap-3">
+                        <div class="w-12 h-12 rounded-full p-[2px] lumex-ribbon">
+                            <div id="modal-avatar-letter" class="w-full h-full rounded-full bg-white dark:bg-surface-900 flex items-center justify-center font-display font-bold text-lg text-[#4285F4]">U</div>
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <div id="modal-user-name" class="font-display font-bold text-sm truncate">User</div>
+                            <div id="modal-user-email" class="text-xs text-slate-500 dark:text-slate-400 truncate">you@gmail.com</div>
+                        </div>
+                        <span class="px-2.5 py-1 rounded-full bg-[#34A853]/15 text-[#34A853] text-[10px] font-bold">Active</span>
+                    </div>
+                    <button onclick="signOutUser()" class="w-full py-2.5 rounded-xl bg-[#EA4335]/15 hover:bg-[#EA4335]/25 text-[#EA4335] text-xs font-bold transition-colors">Sign Out</button>
+                </div>
+            </div>
+
+            <!-- Connected Apps Pane -->
+            <div id="pane-auth-apps" class="hidden space-y-2.5"></div>
+        </div>
+    </div>
+
+    <script>
+        // ================= CORE CONFIG =================
+        const APPS = [
+            { id: 'home', name: 'Home', icon: 'home', color: '#4285F4', badge: 'bg-[#4285F4]/15 text-[#4285F4]' },
+            { id: 'search', name: 'Search', icon: 'search', color: '#4285F4', badge: 'bg-[#4285F4]/15 text-[#4285F4]' },
+            { id: 'ai', name: 'AI Chat', icon: 'sparkles', color: '#EA4335', badge: 'bg-[#EA4335]/15 text-[#EA4335]' },
+            { id: 'mail', name: 'Mail', icon: 'mail', color: '#EA4335', badge: 'bg-[#EA4335]/15 text-[#EA4335]' },
+            { id: 'notes', name: 'Notes', icon: 'sticky-note', color: '#FBBC05', badge: 'bg-[#FBBC05]/15 text-[#FBBC05]' },
+            { id: 'calendar', name: 'Calendar', icon: 'calendar', color: '#4285F4', badge: 'bg-[#4285F4]/15 text-[#4285F4]' },
+            { id: 'tasks', name: 'Tasks', icon: 'check-square', color: '#34A853', badge: 'bg-[#34A853]/15 text-[#34A853]' },
+            { id: 'translate', name: 'Translate', icon: 'languages', color: '#4285F4', badge: 'bg-[#4285F4]/15 text-[#4285F4]' },
+            { id: 'calculator', name: 'Calculator', icon: 'calculator', color: '#FBBC05', badge: 'bg-[#FBBC05]/15 text-[#FBBC05]' },
+            { id: 'drive', name: 'Drive', icon: 'hard-drive', color: '#34A853', badge: 'bg-[#34A853]/15 text-[#34A853]' },
+            { id: 'clock', name: 'Clock', icon: 'clock', color: '#EA4335', badge: 'bg-[#EA4335]/15 text-[#EA4335]' },
+        ];
+
+        let activeApp = 'home';
+        let sidebarExpanded = false;
+
+        function showToast(msg, type = 'info') {
+            const c = { info: '#4285F4', success: '#34A853', warning: '#FBBC05', error: '#EA4335' }[type] || '#4285F4';
+            const el = document.createElement('div');
+            el.className = 'pointer-events-auto bg-white dark:bg-surface-900 border border-slate-200 dark:border-white/[0.08] px-4 py-2.5 rounded-xl shadow-xl text-xs font-medium flex items-center gap-2 transition-all';
+            el.innerHTML = `<span class="w-2 h-2 rounded-full" style="background:${c}"></span><span>${msg}</span>`;
+            document.getElementById('toast-box').appendChild(el);
+            setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 250); }, 2500);
+        }
+
+        function toggleTheme() {
+            document.documentElement.classList.toggle('dark');
+            localStorage.setItem('lumex_theme', document.documentElement.classList.contains('dark') ? 'dark' : 'light');
+        }
+        if (localStorage.getItem('lumex_theme') === 'light') document.documentElement.classList.remove('dark');
+
+        function toggleSidebar() {
+            sidebarExpanded = !sidebarExpanded;
+            const sb = document.getElementById('sidebar');
+            sb.classList.toggle('w-[72px]', !sidebarExpanded);
+            sb.classList.toggle('w-56', sidebarExpanded);
+            renderNav();
+        }
+
+        function toggleAppDrawer() {
+            document.getElementById('app-drawer').classList.toggle('hidden');
+        }
+
+        function switchApp(id) {
+            activeApp = id;
+            document.querySelectorAll('.view-pane').forEach(p => p.classList.add('hidden'));
+            const el = document.getElementById(`view-${id}`);
+            if (el) el.classList.remove('hidden');
+            const app = APPS.find(a => a.id === id);
+            if (app) {
+                document.getElementById('header-app-title').textContent = app.name;
+                document.getElementById('header-app-dot').style.background = app.color;
+            }
+            if (id === 'home') renderHomePreviews();
+            renderNav();
+        }
+
+        function renderNav() {
+            // Sidebar
+            document.getElementById('desktop-nav').innerHTML = APPS.map(a => {
+                const act = activeApp === a.id;
+                return `<button onclick="switchApp('${a.id}')" title="${a.name}" class="w-full flex items-center ${sidebarExpanded ? 'justify-start px-3 gap-3' : 'justify-center'} h-10 rounded-xl transition-all relative ${
+                    act ? 'bg-slate-100 dark:bg-surface-800 text-slate-900 dark:text-white' : 'text-slate-500 dark:text-slate-400 hover:bg-slate-100/70 dark:hover:bg-surface-850'
+                }">
+                    ${act ? `<span class="absolute left-0 top-2 bottom-2 w-1 rounded-r-full" style="background:${a.color}"></span>` : ''}
+                    <i data-lucide="${a.icon}" class="w-4 h-4 shrink-0" style="${act ? `color:${a.color}` : ''}"></i>
+                    ${sidebarExpanded ? `<span class="text-sm font-medium truncate">${a.name}</span>` : ''}
+                </button>`;
+            }).join('');
+
+            // Home Grid
+            document.getElementById('home-apps-grid').innerHTML = APPS.filter(a => a.id !== 'home').map(a => `
+                <button onclick="switchApp('${a.id}')" class="bento-card bg-white dark:bg-surface-900 border border-slate-200 dark:border-white/[0.06] rounded-2xl p-4 flex flex-col items-center gap-2.5">
+                    <div class="w-11 h-11 rounded-2xl flex items-center justify-center ${a.badge}"><i data-lucide="${a.icon}" class="w-5 h-5"></i></div>
+                    <span class="text-xs font-semibold">${a.name}</span>
+                </button>
+            `).join('');
+
+            // Drawer
+            document.getElementById('drawer-grid').innerHTML = APPS.map(a => `
+                <button onclick="switchApp('${a.id}'); toggleAppDrawer();" class="flex flex-col items-center gap-2 p-3 rounded-2xl hover:bg-slate-100 dark:hover:bg-surface-800 transition-colors">
+                    <div class="w-11 h-11 rounded-2xl flex items-center justify-center ${a.badge}"><i data-lucide="${a.icon}" class="w-5 h-5"></i></div>
+                    <span class="text-xs font-medium">${a.name}</span>
+                </button>
+            `).join('');
+
+            // Mobile bottom bar
+            document.querySelectorAll('.mob-btn[data-m]').forEach(b => {
+                const a = APPS.find(x => x.id === b.dataset.m);
+                if (b.dataset.m === activeApp) { b.classList.remove('text-slate-400'); b.style.color = a.color; }
+                else { b.classList.add('text-slate-400'); b.style.color = ''; }
+            });
+            lucide.createIcons();
+        }
+
+        // ================= HOME & SEARCH =================
+        function handleQuickSearch(e) {
+            e.preventDefault();
+            const q = document.getElementById('home-search-input').value.trim();
+            if (!q) return;
+            document.getElementById('web-search-input').value = q;
+            switchApp('search');
+            renderSearchResults(q);
+        }
+
+        let currentSearchTab = 'all';
+        function setSearchTab(t) {
+            currentSearchTab = t;
+            document.querySelectorAll('.search-tab-btn').forEach(b => {
+                if (b.dataset.tab === t) b.className = 'search-tab-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-[#4285F4] text-white';
+                else b.className = 'search-tab-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white dark:bg-surface-900 border border-slate-200 dark:border-white/[0.08]';
+            });
+            renderSearchResults(document.getElementById('web-search-input').value.trim());
+        }
+
+        function runWebSearch(e) {
+            e.preventDefault();
+            renderSearchResults(document.getElementById('web-search-input').value.trim());
+        }
+
+        function renderSearchResults(q) {
+            const box = document.getElementById('search-results-container');
+            const query = q || 'Lumex workspace';
+            document.getElementById('external-google-link').href = `https://www.google.com/search?q=${encodeURIComponent(query)}`;
+            const mockResults = [
+                { type: 'all', title: `${query} — Official Guide & Overview`, url: `https://lumex.app/search/${encodeURIComponent(query)}`, desc: `Comprehensive guide, documentation, and quick actions related to "${query}".`, color: '#4285F4' },
+                { type: 'news', title: `Latest Updates on ${query} (2026)`, url: `https://news.lumex.app`, desc: `Fresh insights, highlights, and trending discussions about "${query}".`, color: '#EA4335' },
+                { type: 'videos', title: `Tutorial: Getting Started with ${query}`, url: `https://video.lumex.app`, desc: `Watch a crisp 6-minute walkthrough covering tips and best practices.`, color: '#FBBC05' },
+                { type: 'images', title: `${query} — Visual Gallery & Design Assets`, url: `https://images.lumex.app`, desc: `Curated high-resolution visual references and color palettes.`, color: '#34A853' },
+            ];
+            const filtered = currentSearchTab === 'all' ? mockResults : mockResults.filter(r => r.type === currentSearchTab);
+            box.innerHTML = filtered.map(r => `
+                <div class="bg-white dark:bg-surface-900 border border-slate-200 dark:border-white/[0.06] rounded-2xl p-4 hover:border-slate-300 dark:hover:border-white/20 transition-colors">
+                    <div class="flex items-center gap-2 text-xs text-slate-400 mb-1">
+                        <span class="w-2 h-2 rounded-full" style="background:${r.color}"></span>
+                        <span>${r.url}</span>
+                    </div>
+                    <h3 class="font-display font-bold text-base text-[#4285F4] mb-1">${r.title}</h3>
+                    <p class="text-xs text-slate-600 dark:text-slate-300">${r.desc}</p>
+                </div>
+            `).join('');
+        }
+
+        // ================= AI CHAT =================
+        let aiMessages = JSON.parse(localStorage.getItem('lumex_ai') || 'null') || [
+            { role: 'ai', text: 'Welcome to Lumex AI! I can help you brainstorm ideas, write code, plan your day, or stay focused. What’s on your mind?' }
+        ];
+
+        function renderAi() {
+            const list = document.getElementById('ai-chat-list');
+            list.innerHTML = aiMessages.map(m => `
+                <div class="flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}">
+                    <div class="max-w-[82%] rounded-2xl px-4 py-3 text-sm whitespace-pre-wrap ${
+                        m.role === 'user' ? 'bg-[#4285F4] text-white rounded-br-sm' : 'bg-white dark:bg-surface-900 border border-slate-200 dark:border-white/[0.06] rounded-bl-sm'
+                    }">${m.text}</div>
+                </div>
+            `).join('');
+            list.scrollTop = list.scrollHeight;
+        }
+
+        function getSmartReply(input) {
+            const q = input.toLowerCase();
+            if (q.includes('focus') || q.includes('tip')) return 'Here are 5 deep-work tips:\n1. Silence notifications for 45 mins.\n2. Pick ONE primary task first.\n3. Use the Lumex Timer (25m sprint).\n4. Keep a clean workspace.\n5. Take a 5-minute walk between sprints.';
+            if (q.includes('javascript') || q.includes('debounce') || q.includes('code')) return '```js\nfunction debounce(fn, delay = 300) {\n  let timer;\n  return (...args) => {\n    clearTimeout(timer);\n    timer = setTimeout(() => fn(...args), delay);\n  };\n}\n```';
+            if (q.includes('quote')) return '"Small daily improvements over time lead to stunning results." — Keep building!';
+            if (q.includes('plan')) return 'Suggested day plan:\n• Morning: High-priority task (Tasks app)\n• Midday: Check emails & quick notes\n• Afternoon: Creative/deep work block\n• Evening: Review completed tasks & relax.';
+            return `Great question about "${input}"! Here’s a quick approach:\n• Break it into 2–3 small steps.\n• Track the next action inside Lumex Tasks.\n• Save any key thoughts in Lumex Notes.`;
+        }
+
+        function quickAi(text) {
+            document.getElementById('ai-prompt-input').value = text;
+            submitAiMessage(new Event('submit'));
+        }
+
+        function submitAiMessage(e) {
+            e.preventDefault();
+            const inp = document.getElementById('ai-prompt-input');
+            const text = inp.value.trim();
+            if (!text) return;
+            inp.value = '';
+            aiMessages.push({ role: 'user', text });
+            renderAi();
+
+            const list = document.getElementById('ai-chat-list');
+            const typing = document.createElement('div');
+            typing.className = 'flex justify-start';
+            typing.innerHTML = `<div class="bg-white dark:bg-surface-900 border border-slate-200 dark:border-white/[0.06] rounded-2xl px-4 py-3 flex gap-1 dot-typing"><span class="w-1.5 h-1.5 rounded-full bg-[#4285F4]"></span><span class="w-1.5 h-1.5 rounded-full bg-[#EA4335]"></span><span class="w-1.5 h-1.5 rounded-full bg-[#34A853]"></span></div>`;
+            list.appendChild(typing);
+            list.scrollTop = list.scrollHeight;
+
+            setTimeout(() => {
+                typing.remove();
+                aiMessages.push({ role: 'ai', text: getSmartReply(text) });
+                localStorage.setItem('lumex_ai', JSON.stringify(aiMessages));
+                renderAi();
+            }, 600);
+        }
+
+        function clearAiChat() {
+            aiMessages = [{ role: 'ai', text: 'Conversation cleared. How can I help?' }];
+            localStorage.setItem('lumex_ai', JSON.stringify(aiMessages));
+            renderAi();
+        }
+
+        // ================= MAIL =================
+        let mailFolder = 'inbox';
+        let emails = JSON.parse(localStorage.getItem('lumex_mail') || 'null') || [
+            { id: 1, from: 'hello@lumex.app', to: 'you@lumex.app', subject: 'Welcome to Lumex', body: 'Welcome to your redesigned 4-color workspace!\n\nEverything saves directly in your browser so you can pick up right where you left off.', date: '10:15 AM', folder: 'inbox', starred: true, read: false },
+            { id: 2, from: 'updates@lumex.app', to: 'you@lumex.app', subject: 'Your workspace is ready', body: 'Explore Notes, Calendar, Tasks, Translate, Calculator, Drive, and Clock from the sleek left sidebar.', date: 'Yesterday', folder: 'inbox', starred: false, read: true },
+        ];
+        function saveMail() { localStorage.setItem('lumex_mail', JSON.stringify(emails)); }
+        function setMailFolder(f) {
+            mailFolder = f;
+            document.getElementById('mail-reader').classList.add('hidden');
+            document.getElementById('mail-list').classList.remove('hidden');
+            document.querySelectorAll('.mail-folder-btn').forEach(b => {
+                if (b.dataset.folder === f) b.className = 'mail-folder-btn w-full flex items-center justify-between px-3 py-2 rounded-xl text-sm font-medium bg-[#4285F4]/15 text-[#4285F4]';
+                else b.className = 'mail-folder-btn w-full flex items-center justify-between px-3 py-2 rounded-xl text-sm font-medium text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-surface-800';
+            });
+            renderMail();
+        }
+        function renderMail() {
+            const q = document.getElementById('mail-search').value.toLowerCase();
+            document.getElementById('mc-inbox').textContent = emails.filter(e => e.folder === 'inbox').length;
+            document.getElementById('mc-starred').textContent = emails.filter(e => e.starred).length;
+            document.getElementById('mc-sent').textContent = emails.filter(e => e.folder === 'sent').length;
+            document.getElementById('mc-drafts').textContent = emails.filter(e => e.folder === 'drafts').length;
+            const list = emails.filter(e => (mailFolder === 'starred' ? e.starred : e.folder === mailFolder) && (e.subject.toLowerCase().includes(q) || e.from.toLowerCase().includes(q)));
+            const el = document.getElementById('mail-list');
+            if (!list.length) { el.innerHTML = `<div class="p-10 text-center text-xs text-slate-400">No messages in ${mailFolder}.</div>`; return; }
+            el.innerHTML = list.map(e => `
+                <div onclick="readMail(${e.id})" class="p-3.5 hover:bg-slate-50 dark:hover:bg-surface-850 cursor-pointer flex items-center gap-3 ${!e.read ? 'font-semibold bg-[#4285F4]/5' : ''}">
+                    <button onclick="event.stopPropagation(); starMail(${e.id})" class="text-slate-400 hover:text-[#FBBC05]"><i data-lucide="star" class="w-4 h-4 ${e.starred ? 'fill-[#FBBC05] text-[#FBBC05]' : ''}"></i></button>
+                    <div class="w-32 truncate text-xs">${e.folder === 'sent' ? e.to : e.from}</div>
+                    <div class="flex-1 truncate text-xs">${e.subject}</div>
+                    <div class="text-[11px] text-slate-400 shrink-0">${e.date}</div>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+        function readMail(id) {
+            const e = emails.find(x => x.id === id);
+            if (!e) return;
+            e.read = true; saveMail();
+            document.getElementById('mail-list').classList.add('hidden');
+            const r = document.getElementById('mail-reader');
+            r.classList.remove('hidden');
+            r.innerHTML = `<div class="flex justify-between mb-4 pb-3 border-b border-slate-100 dark:border-white/[0.06]">
+                <button onclick="setMailFolder('${mailFolder}')" class="text-xs font-semibold text-[#4285F4]">← Back</button>
+                <button onclick="deleteMail(${e.id})" class="text-xs font-semibold text-[#EA4335]">Delete</button>
+            </div>
+            <h3 class="font-display font-bold text-xl mb-1">${e.subject}</h3>
+            <div class="text-xs text-slate-400 mb-5">${e.from} • ${e.date}</div>
+            <div class="text-sm whitespace-pre-wrap leading-relaxed">${e.body}</div>`;
+        }
+        function starMail(id) { const e = emails.find(x => x.id === id); if (e) { e.starred = !e.starred; saveMail(); renderMail(); } }
+        function deleteMail(id) { emails = emails.filter(x => x.id !== id); saveMail(); setMailFolder(mailFolder); showToast('Message deleted', 'info'); }
+        function openCompose() { document.getElementById('compose-modal').classList.remove('hidden'); }
+        function closeCompose() { document.getElementById('compose-modal').classList.add('hidden'); }
+        function sendMail(e) {
+            e.preventDefault();
+            emails.unshift({ id: Date.now(), from: 'you@lumex.app', to: cmpTo(), subject: cmpSub(), body: cmpBody(), date: 'Just now', folder: 'sent', starred: false, read: true });
+            saveMail(); e.target.reset(); closeCompose(); setMailFolder('sent'); showToast('Message sent!', 'success');
+        }
+        function saveDraft() {
+            emails.unshift({ id: Date.now(), from: 'you@lumex.app', to: cmpTo() || 'draft', subject: cmpSub() || '(No subject)', body: cmpBody(), date: 'Draft', folder: 'drafts', starred: false, read: true });
+            saveMail(); closeCompose(); setMailFolder('drafts'); showToast('Saved to drafts', 'info');
+        }
+        const cmpTo = () => document.getElementById('cmp-to').value;
+        const cmpSub = () => document.getElementById('cmp-sub').value;
+        const cmpBody = () => document.getElementById('cmp-body').value;
+
+        // ================= NOTES =================
+        let noteColor = 'neutral';
+        let notes = JSON.parse(localStorage.getItem('lumex_notes') || 'null') || [
+            { id: 1, title: 'Design System', body: 'Blue #4285F4 • Red #EA4335\nYellow #FBBC05 • Green #34A853', color: 'blue', pinned: true },
+            { id: 2, title: 'Quick Ideas', body: '• Launch Lumex dashboard\n• Organize weekly calendar', color: 'yellow', pinned: false },
+        ];
+        const ncStyles = {
+            neutral: 'bg-white dark:bg-surface-900 border-slate-200 dark:border-white/[0.06]',
+            blue: 'bg-[#4285F4]/10 border-[#4285F4]/40',
+            red: 'bg-[#EA4335]/10 border-[#EA4335]/40',
+            yellow: 'bg-[#FBBC05]/12 border-[#FBBC05]/40',
+            green: 'bg-[#34A853]/10 border-[#34A853]/40',
+        };
+        function pickNoteColor(c) {
+            noteColor = c;
+            document.querySelectorAll('.nc-dot').forEach(d => d.classList.toggle('ring-2', d.dataset.c === c));
+            document.querySelectorAll('.nc-dot').forEach(d => d.classList.toggle('ring-offset-2', d.dataset.c === c));
+            document.querySelectorAll('.nc-dot').forEach(d => d.classList.toggle('ring-[#4285F4]', d.dataset.c === c));
+        }
+        function saveNewNote() {
+            const title = document.getElementById('note-title').value.trim();
+            const body = document.getElementById('note-body').value.trim();
+            if (!title && !body) return;
+            notes.unshift({ id: Date.now(), title, body, color: noteColor, pinned: false });
+            localStorage.setItem('lumex_notes', JSON.stringify(notes));
+            document.getElementById('note-title').value = '';
+            document.getElementById('note-body').value = '';
+            renderNotes(); renderHomePreviews(); showToast('Note saved', 'success');
+        }
+        function renderNotes() {
+            const q = document.getElementById('notes-search').value.toLowerCase();
+            const list = [...notes].sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0)).filter(n => n.title.toLowerCase().includes(q) || n.body.toLowerCase().includes(q));
+            document.getElementById('notes-grid').innerHTML = list.map(n => `
+                <div class="border rounded-2xl p-4 flex flex-col justify-between ${ncStyles[n.color] || ncStyles.neutral}">
+                    <div>
+                        <div class="flex justify-between gap-2 mb-1">
+                            <h4 class="font-display font-bold text-sm">${n.title || 'Untitled'}</h4>
+                            <button onclick="pinNote(${n.id})" class="text-slate-400 hover:text-[#4285F4]"><i data-lucide="pin" class="w-3.5 h-3.5 ${n.pinned ? 'fill-[#4285F4] text-[#4285F4]' : ''}"></i></button>
+                        </div>
+                        <p class="text-xs text-slate-600 dark:text-slate-300 whitespace-pre-wrap">${n.body}</p>
+                    </div>
+                    <div class="flex justify-end mt-3"><button onclick="delNote(${n.id})" class="text-slate-400 hover:text-[#EA4335]"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button></div>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+        function pinNote(id) { const n = notes.find(x => x.id === id); if (n) { n.pinned = !n.pinned; localStorage.setItem('lumex_notes', JSON.stringify(notes)); renderNotes(); } }
+        function delNote(id) { notes = notes.filter(x => x.id !== id); localStorage.setItem('lumex_notes', JSON.stringify(notes)); renderNotes(); renderHomePreviews(); }
+
+        // ================= CALENDAR =================
+        let calCursor = new Date();
+        let calSelected = new Date().toISOString().split('T')[0];
+        let calEvents = JSON.parse(localStorage.getItem('lumex_cal') || '{}');
+        function renderCalendar() {
+            const y = calCursor.getFullYear(), m = calCursor.getMonth();
+            document.getElementById('cal-month-title').textContent = calCursor.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+            const first = new Date(y, m, 1).getDay(), days = new Date(y, m + 1, 0).getDate();
+            const today = new Date().toISOString().split('T')[0];
+            let h = '<div></div>'.repeat(first);
+            for (let d = 1; d <= days; d++) {
+                const k = `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+                const evs = calEvents[k] || [];
+                h += `<button onclick="selCalDate('${k}')" class="h-12 md:h-14 rounded-xl flex flex-col items-center justify-center border transition-all ${
+                    k === calSelected ? 'border-[#4285F4] bg-[#4285F4]/15 font-bold' : k === today ? 'border-[#34A853] bg-[#34A853]/10 font-bold' : 'border-transparent hover:bg-slate-100 dark:hover:bg-surface-850'
+                }"><span class="text-xs">${d}</span><div class="flex gap-0.5 mt-1">${evs.slice(0,3).map(e => `<span class="w-1.5 h-1.5 rounded-full" style="background:${e.color||'#EA4335'}"></span>`).join('')}</div></button>`;
+            }
+            document.getElementById('cal-grid').innerHTML = h;
+            document.getElementById('cal-selected-label').textContent = `Events — ${calSelected}`;
+            const list = calEvents[calSelected] || [];
+            document.getElementById('cal-events-list').innerHTML = list.length ? list.map((e, i) => `
+                <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-surface-850 text-xs">
+                    <div class="flex items-center gap-2"><span class="w-2 h-2 rounded-full" style="background:${e.color||'#4285F4'}"></span><span class="font-semibold">${e.title}</span><span class="text-slate-400 font-mono">${e.time||''}</span></div>
+                    <button onclick="delCalEvent(${i})" class="text-slate-400 hover:text-[#EA4335]"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
+                </div>`).join('') : '<div class="text-xs text-slate-400">No events on this date.</div>';
+            lucide.createIcons();
+        }
+        function shiftMonth(d) { calCursor.setMonth(calCursor.getMonth() + d); renderCalendar(); }
+        function jumpToday() { calCursor = new Date(); calSelected = calCursor.toISOString().split('T')[0]; renderCalendar(); }
+        function selCalDate(k) { calSelected = k; renderCalendar(); }
+        function addCalEvent(e) {
+            e.preventDefault();
+            if (!calEvents[calSelected]) calEvents[calSelected] = [];
+            calEvents[calSelected].push({ title: document.getElementById('ev-title').value.trim(), time: document.getElementById('ev-time').value, color: document.getElementById('ev-color').value });
+            localStorage.setItem('lumex_cal', JSON.stringify(calEvents));
+            e.target.reset(); renderCalendar(); showToast('Event added', 'success');
+        }
+        function delCalEvent(i) { calEvents[calSelected].splice(i, 1); localStorage.setItem('lumex_cal', JSON.stringify(calEvents)); renderCalendar(); }
+
+        // ================= TASKS =================
+        let taskFilter = 'all';
+        let tasks = JSON.parse(localStorage.getItem('lumex_tasks') || 'null') || [
+            { id: 1, text: 'Try the new Lumex 4-color bento dashboard', priority: 'high', done: false },
+            { id: 2, text: 'Organize notes and calendar events', priority: 'normal', done: false },
+        ];
+        const pCol = { high: '#EA4335', medium: '#FBBC05', normal: '#4285F4', low: '#34A853' };
+        function setTaskFilter(f) {
+            taskFilter = f;
+            document.querySelectorAll('.tf-btn').forEach(b => {
+                if (b.dataset.f === f) b.className = 'tf-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-[#4285F4] text-white';
+                else b.className = 'tf-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white dark:bg-surface-900 border border-slate-200 dark:border-white/[0.08]';
+            });
+            renderTasks();
+        }
+        function addTask(e) {
+            e.preventDefault();
+            tasks.unshift({ id: Date.now(), text: document.getElementById('task-text').value.trim(), priority: document.getElementById('task-prio').value, done: false });
+            localStorage.setItem('lumex_tasks', JSON.stringify(tasks));
+            e.target.reset(); renderTasks(); renderHomePreviews(); showToast('Task added', 'success');
+        }
+        function renderTasks() {
+            const list = tasks.filter(t => taskFilter === 'all' ? true : taskFilter === 'active' ? !t.done : t.done);
+            document.getElementById('tasks-list').innerHTML = list.length ? list.map(t => `
+                <div class="bg-white dark:bg-surface-900 border border-slate-200 dark:border-white/[0.06] rounded-2xl p-3.5 flex items-center gap-3">
+                    <span class="w-1.5 h-7 rounded-full" style="background:${pCol[t.priority]}"></span>
+                    <input type="checkbox" ${t.done ? 'checked' : ''} onchange="toggleTask(${t.id})" class="w-4 h-4 accent-[#34A853] cursor-pointer">
+                    <span class="flex-1 text-sm ${t.done ? 'line-through text-slate-400' : ''}">${t.text}</span>
+                    <button onclick="delTask(${t.id})" class="text-slate-400 hover:text-[#EA4335]"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                </div>`).join('') : '<div class="text-center py-8 text-xs text-slate-400">No tasks found.</div>';
+            lucide.createIcons();
+        }
+        function toggleTask(id) { const t = tasks.find(x => x.id === id); if (t) { t.done = !t.done; localStorage.setItem('lumex_tasks', JSON.stringify(tasks)); renderTasks(); renderHomePreviews(); } }
+        function delTask(id) { tasks = tasks.filter(x => x.id !== id); localStorage.setItem('lumex_tasks', JSON.stringify(tasks)); renderTasks(); renderHomePreviews(); }
+
+        // ================= TRANSLATE (OFFLINE DICTIONARY) =================
+        const DICT = {
+            'hello': { hi: 'नमस्ते', es: 'Hola', fr: 'Bonjour', ja: 'こんにちは' },
+            'good morning': { hi: 'सुप्रभात', es: 'Buenos días', fr: 'Bonjour', ja: 'おはようございます' },
+            'thank you': { hi: 'धन्यवाद', es: 'Gracias', fr: 'Merci', ja: 'ありがとうございます' },
+            'how are you': { hi: 'आप कैसे हैं?', es: '¿Cómo estás?', fr: 'Comment allez-vous ?', ja: 'お元気ですか？' },
+            'welcome': { hi: 'स्वागत है', es: 'Bienvenido', fr: 'Bienvenue', ja: 'ようこそ' },
+            'love': { hi: 'प्यार', es: 'Amor', fr: 'Amour', ja: '愛' },
+        };
+        function updateCharCount() { document.getElementById('tr-count').textContent = `${document.getElementById('tr-input').value.length} chars`; }
+        function swapLangs() {
+            const f = document.getElementById('tr-from'), t = document.getElementById('tr-to');
+            const tmp = f.value; f.value = t.value; t.value = tmp; doTranslate();
+        }
+        function doTranslate() {
+            const raw = document.getElementById('tr-input').value.trim();
+            const to = document.getElementById('tr-to').value;
+            const out = document.getElementById('tr-output');
+            if (!raw) { out.textContent = 'Translation appears here...'; return; }
+            const key = raw.toLowerCase().replace(/[?!.]/g, '');
+            if (DICT[key] && DICT[key][to]) out.textContent = DICT[key][to];
+            else out.textContent = `[${to.toUpperCase()}] ${raw}`;
+        }
+        function copyElText(id) {
+            const ta = document.createElement('textarea');
+            ta.value = document.getElementById(id).innerText;
+            document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
+            showToast('Copied!', 'success');
+        }
+
+        // ================= CALCULATOR =================
+        let calcVal = '0';
+        let calcHist = JSON.parse(localStorage.getItem('lumex_calc') || '[]');
+        function renderCalc() {
+            document.getElementById('calc-disp').textContent = calcVal;
+            document.getElementById('calc-hist').innerHTML = calcHist.slice(0, 6).map(h => `<div>${h}</div>`).join('');
+        }
+        function calcKey(k) {
+            if (k === 'C') { calcVal = '0'; document.getElementById('calc-expr').textContent = ''; }
+            else if (k === 'DEL') calcVal = calcVal.length > 1 ? calcVal.slice(0, -1) : '0';
+            else if (k === '=') {
+                try {
+                    const expr = calcVal;
+                    const res = Function('"use strict";return (' + expr + ')')();
+                    document.getElementById('calc-expr').textContent = expr + ' =';
+                    calcVal = String(Number(res.toFixed(6)));
+                    calcHist.unshift(`${expr} = ${calcVal}`);
+                    localStorage.setItem('lumex_calc', JSON.stringify(calcHist));
+                } catch { calcVal = 'Error'; }
+            } else calcVal = (calcVal === '0' || calcVal === 'Error') ? k : calcVal + k;
+            renderCalc();
+        }
+        function clearCalcHist() { calcHist = []; localStorage.setItem('lumex_calc', '[]'); renderCalc(); }
+        window.addEventListener('keydown', (e) => {
+            if (activeApp !== 'calculator') return;
+            if ('0123456789+-*/().'.includes(e.key)) calcKey(e.key);
+            if (e.key === 'Enter') calcKey('=');
+            if (e.key === 'Backspace') calcKey('DEL');
+        });
+
+        // ================= DRIVE =================
+        let driveView = 'grid';
+        let driveItems = JSON.parse(localStorage.getItem('lumex_drive') || 'null') || [
+            { id: 1, name: 'Workspace Assets', type: 'folder', size: '—', starred: true },
+            { id: 2, name: 'Lumex_Roadmap.pdf', type: 'file', size: '240 KB', starred: false },
+        ];
+        function setDriveView(v) {
+            driveView = v;
+            const c = document.getElementById('drive-container');
+            c.className = v === 'grid' ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5' : 'flex flex-col gap-2.5';
+            document.getElementById('dv-grid-btn').className = v === 'grid' ? 'p-1.5 rounded-lg bg-[#4285F4]/15 text-[#4285F4]' : 'p-1.5 rounded-lg text-slate-400';
+            document.getElementById('dv-list-btn').className = v === 'list' ? 'p-1.5 rounded-lg bg-[#4285F4]/15 text-[#4285F4]' : 'p-1.5 rounded-lg text-slate-400';
+            renderDrive();
+        }
+        function renderDrive() {
+            document.getElementById('drive-container').innerHTML = driveItems.map(i => `
+                <div class="bg-white dark:bg-surface-900 border border-slate-200 dark:border-white/[0.06] rounded-2xl p-4 flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${i.type === 'folder' ? 'bg-[#4285F4]/15 text-[#4285F4]' : 'bg-[#34A853]/15 text-[#34A853]'}"><i data-lucide="${i.type === 'folder' ? 'folder' : 'file-text'}" class="w-5 h-5"></i></div>
+                    <div class="flex-1 min-w-0"><div class="text-sm font-semibold truncate">${i.name}</div><div class="text-xs text-slate-400">${i.size}</div></div>
+                    <button onclick="delDrive(${i.id})" class="text-slate-400 hover:text-[#EA4335]"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                </div>`).join('');
+            lucide.createIcons();
+        }
+        function addDriveFolder() { driveItems.unshift({ id: Date.now(), name: `Folder ${driveItems.length + 1}`, type: 'folder', size: '—' }); localStorage.setItem('lumex_drive', JSON.stringify(driveItems)); renderDrive(); showToast('Folder created', 'success'); }
+        function addDriveDoc() { driveItems.unshift({ id: Date.now(), name: `Doc_${driveItems.length + 1}.doc`, type: 'file', size: '4 KB' }); localStorage.setItem('lumex_drive', JSON.stringify(driveItems)); renderDrive(); showToast('Document created', 'success'); }
+        function uploadDriveFile(e) { const f = e.target.files[0]; if (!f) return; driveItems.unshift({ id: Date.now(), name: f.name, type: 'file', size: (f.size / 1024).toFixed(1) + ' KB' }); localStorage.setItem('lumex_drive', JSON.stringify(driveItems)); renderDrive(); showToast(`Uploaded ${f.name}`, 'success'); }
+        function delDrive(id) { driveItems = driveItems.filter(x => x.id !== id); localStorage.setItem('lumex_drive', JSON.stringify(driveItems)); renderDrive(); }
+
+        // ================= CLOCK & HOME PREVIEWS =================
+        function tickClocks() {
+            const now = new Date();
+            const hm = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false });
+            const hms = now.toLocaleTimeString('en-US', { hour12: false });
+            const dateStr = now.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' });
+            document.getElementById('top-clock').textContent = hm;
+            document.getElementById('home-clock').textContent = hm;
+            document.getElementById('home-date').textContent = dateStr;
+            document.getElementById('clock-big').textContent = hms;
+            document.getElementById('clock-date').textContent = now.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+
+            const hr = now.getHours();
+            document.getElementById('home-greeting').textContent = hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening';
+
+            // Analog hands
+            document.getElementById('hand-sec').style.transform = `translateX(-50%) rotate(${now.getSeconds() * 6}deg)`;
+            document.getElementById('hand-min').style.transform = `translateX(-50%) rotate(${now.getMinutes() * 6}deg)`;
+            document.getElementById('hand-hr').style.transform = `translateX(-50%) rotate(${(now.getHours() % 12) * 30 + now.getMinutes() * 0.5}deg)`;
+
+            // World clock
+            const zones = [
+                { label: 'New Delhi (IST)', tz: 'Asia/Kolkata', c: '#4285F4' },
+                { label: 'London (GMT)', tz: 'Europe/London', c: '#EA4335' },
+                { label: 'New York (EST)', tz: 'America/New_York', c: '#FBBC05' },
+                { label: 'Tokyo (JST)', tz: 'Asia/Tokyo', c: '#34A853' },
+            ];
+            document.getElementById('world-clock-list').innerHTML = zones.map(z => `
+                <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-surface-850">
+                    <span class="flex items-center gap-2 text-xs font-medium"><span class="w-2 h-2 rounded-full" style="background:${z.c}"></span>${z.label}</span>
+                    <span class="font-mono text-xs font-bold">${now.toLocaleTimeString('en-US', { timeZone: z.tz, hour: '2-digit', minute: '2-digit', hour12: false })}</span>
+                </div>`).join('');
+        }
+        setInterval(tickClocks, 1000);
+
+        let swInt = null, swT = 0, swLaps = [];
+        function swToggle() {
+            const b = document.getElementById('sw-btn');
+            if (swInt) { clearInterval(swInt); swInt = null; b.textContent = 'Start'; }
+            else { b.textContent = 'Pause'; swInt = setInterval(() => { swT++; const m = String(Math.floor(swT/600)).padStart(2,'0'); const s = String(Math.floor((swT%600)/10)).padStart(2,'0'); document.getElementById('sw-disp').textContent = `${m}:${s}.${swT%10}`; }, 100); }
+        }
+        function swLap() { swLaps.unshift(document.getElementById('sw-disp').textContent); document.getElementById('sw-laps').innerHTML = swLaps.map((l,i) => `<div>Lap ${swLaps.length-i}: ${l}</div>`).join(''); }
+        function swReset() { clearInterval(swInt); swInt = null; swT = 0; swLaps = []; document.getElementById('sw-btn').textContent = 'Start'; document.getElementById('sw-disp').textContent = '00:00.0'; document.getElementById('sw-laps').innerHTML = ''; }
+
+        let tmInt = null, tmSec = 0;
+        function startPresetTimer(mins) {
+            clearInterval(tmInt); tmSec = mins * 60; renderTm();
+            tmInt = setInterval(() => { tmSec--; renderTm(); if (tmSec <= 0) { clearInterval(tmInt); showToast('Timer finished!', 'warning'); } }, 1000);
+        }
+        function renderTm() { document.getElementById('tm-disp').textContent = `${String(Math.floor(tmSec/60)).padStart(2,'0')}:${String(tmSec%60).padStart(2,'0')}`; }
+        function stopTimer() { clearInterval(tmInt); tmSec = 0; renderTm(); }
+
+        function renderHomePreviews() {
+            document.getElementById('home-notes-preview').innerHTML = notes.slice(0, 3).map(n => `
+                <div class="p-3 rounded-xl bg-slate-50 dark:bg-surface-850 border border-slate-100 dark:border-white/[0.04]">
+                    <div class="text-xs font-bold truncate">${n.title || 'Untitled'}</div>
+                    <div class="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">${n.body}</div>
+                </div>`).join('') || '<div class="text-xs text-slate-400">No notes yet.</div>';
+
+            document.getElementById('home-tasks-preview').innerHTML = tasks.filter(t => !t.done).slice(0, 3).map(t => `
+                <div class="flex items-center gap-2.5 p-2.5 rounded-xl bg-slate-50 dark:bg-surface-850">
+                    <span class="w-2 h-2 rounded-full shrink-0" style="background:${pCol[t.priority]}"></span>
+                    <span class="text-xs truncate flex-1">${t.text}</span>
+                </div>`).join('') || '<div class="text-xs text-slate-400">All tasks completed!</div>';
+        }
+
+        // ================= GOOGLE SIGN-IN & CONNECTED APPS =================
+        const GOOGLE_SERVICES = [
+            { id: 'gmail', name: 'Gmail', desc: 'Email & Inbox', url: 'https://mail.google.com', color: '#EA4335', icon: 'mail' },
+            { id: 'drive', name: 'Google Drive', desc: 'Cloud Storage', url: 'https://drive.google.com', color: '#34A853', icon: 'hard-drive' },
+            { id: 'calendar', name: 'Google Calendar', desc: 'Events & Schedule', url: 'https://calendar.google.com', color: '#4285F4', icon: 'calendar' },
+            { id: 'keep', name: 'Google Keep', desc: 'Notes & Lists', url: 'https://keep.google.com', color: '#FBBC05', icon: 'sticky-note' },
+            { id: 'translate', name: 'Google Translate', desc: 'Languages', url: 'https://translate.google.com', color: '#4285F4', icon: 'languages' },
+            { id: 'gemini', name: 'Google Gemini', desc: 'AI Assistant', url: 'https://gemini.google.com', color: '#4285F4', icon: 'sparkles' },
+            { id: 'maps', name: 'Google Maps', desc: 'Navigation', url: 'https://maps.google.com', color: '#34A853', icon: 'map-pin' },
+            { id: 'youtube', name: 'YouTube', desc: 'Videos & Music', url: 'https://www.youtube.com', color: '#EA4335', icon: 'play-circle' },
+        ];
+
+        let lumexUser = JSON.parse(localStorage.getItem('lumex_user') || 'null');
+        let connectedServices = JSON.parse(localStorage.getItem('lumex_connected') || '["gmail","drive"]');
+
+        function openAuthModal(tab = 'account') {
+            document.getElementById('auth-modal').classList.remove('hidden');
+            switchAuthTab(tab);
+            renderAuthState();
+            renderConnectedApps();
+        }
+        function closeAuthModal() { document.getElementById('auth-modal').classList.add('hidden'); }
+        function switchAuthTab(tab) {
+            const isAcc = tab === 'account';
+            document.getElementById('pane-auth-account').classList.toggle('hidden', !isAcc);
+            document.getElementById('pane-auth-apps').classList.toggle('hidden', isAcc);
+            document.getElementById('tab-auth-account').className = isAcc ? 'flex-1 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-surface-900 shadow-sm' : 'flex-1 py-2 rounded-xl text-xs font-semibold text-slate-500';
+            document.getElementById('tab-auth-apps').className = !isAcc ? 'flex-1 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-surface-900 shadow-sm' : 'flex-1 py-2 rounded-xl text-xs font-semibold text-slate-500';
+        }
+        function quickSignIn() {
+            const email = document.getElementById('signin-email').value.trim() || 'user@gmail.com';
+            const name = email.split('@')[0];
+            lumexUser = { name: name.charAt(0).toUpperCase() + name.slice(1), email };
+            localStorage.setItem('lumex_user', JSON.stringify(lumexUser));
+            renderAuthState();
+            showToast(`Signed in as ${lumexUser.email}`, 'success');
+        }
+        function signOutUser() {
+            lumexUser = null;
+            localStorage.removeItem('lumex_user');
+            renderAuthState();
+            showToast('Signed out', 'info');
+        }
+        function saveOAuthClientId() {
+            const cid = document.getElementById('oauth-client-id').value.trim();
+            if (!cid) return;
+            localStorage.setItem('lumex_oauth_cid', cid);
+            showToast('OAuth Client ID saved locally!', 'success');
+        }
+        function renderAuthState() {
+            const signedIn = !!lumexUser;
+            document.getElementById('signed-out-view').classList.toggle('hidden', signedIn);
+            document.getElementById('signed-in-view').classList.toggle('hidden', !signedIn);
+            document.getElementById('header-auth-label').textContent = signedIn ? lumexUser.name : 'Sign in';
+            document.getElementById('header-avatar-inner').textContent = signedIn ? lumexUser.name.charAt(0).toUpperCase() : 'L';
+            if (signedIn) {
+                document.getElementById('modal-avatar-letter').textContent = lumexUser.name.charAt(0).toUpperCase();
+                document.getElementById('modal-user-name').textContent = lumexUser.name;
+                document.getElementById('modal-user-email').textContent = lumexUser.email;
+            }
+            const savedCid = localStorage.getItem('lumex_oauth_cid');
+            if (savedCid) document.getElementById('oauth-client-id').value = savedCid;
+        }
+        function toggleGoogleService(id) {
+            if (connectedServices.includes(id)) connectedServices = connectedServices.filter(x => x !== id);
+            else connectedServices.push(id);
+            localStorage.setItem('lumex_connected', JSON.stringify(connectedServices));
+            renderConnectedApps();
+            showToast('Connection updated', 'success');
+        }
+        function renderConnectedApps() {
+            document.getElementById('pane-auth-apps').innerHTML = GOOGLE_SERVICES.map(s => {
+                const on = connectedServices.includes(s.id);
+                return `<div class="flex items-center justify-between p-3 rounded-2xl bg-slate-50 dark:bg-surface-850 border border-slate-200 dark:border-white/[0.06]">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0" style="background:${s.color}20; color:${s.color}">
+                            <i data-lucide="${s.icon}" class="w-4 h-4"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <div class="text-xs font-bold truncate">${s.name}</div>
+                            <div class="text-[11px] text-slate-400 truncate">${s.desc}</div>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <a href="${s.url}" target="_blank" rel="noopener" class="p-1.5 rounded-lg hover:bg-slate-200 dark:hover:bg-surface-800 text-slate-500" title="Open ${s.name}">
+                            <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                        </a>
+                        <button onclick="toggleGoogleService('${s.id}')" class="px-3 py-1 rounded-full text-[11px] font-bold transition-colors ${on ? 'bg-[#34A853]/15 text-[#34A853]' : 'bg-slate-200 dark:bg-surface-800 text-slate-600 dark:text-slate-300'}">
+                            ${on ? 'Connected' : 'Connect'}
+                        </button>
+                    </div>
+                </div>`;
+            }).join('');
+            lucide.createIcons();
+        }
+
+        window.onload = () => {
+            renderNav();
+            renderHomePreviews();
+            renderSearchResults('Lumex workspace');
+            renderAi();
+            renderMail();
+            renderNotes();
+            renderCalendar();
+            renderTasks();
+            renderCalc();
+            renderDrive();
+            renderAuthState();
+            tickClocks();
+            lucide.createIcons();
+        };
+    </script>
+</body>
+</html>
